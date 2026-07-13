@@ -741,7 +741,8 @@ class FeatureBuilder:
         hours = df.index.hour
 
         df["hour"] = hours
-
+        df["day_of_week"] = df.index.dayofweek
+        df["month"] = df.index.month
         # Session Asie
         df["session_asia"] = (
             (hours >= 0) &
@@ -829,6 +830,8 @@ class FeatureBuilder:
 
             # Sessions
             "hour",
+            "day_of_week",
+            "month",
             "session_asia",
             "session_london",
             "session_ny",
