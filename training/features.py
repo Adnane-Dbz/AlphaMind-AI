@@ -446,6 +446,18 @@ class FeatureBuilder:
             (df["ema_9"] - df["ema_50"])
             / df["ema_50"]
         )
+        df["ema_100"]      = ta.trend.ema_indicator(df["close"], 100)
+        df["ema_200"]      = ta.trend.ema_indicator(df["close"], 200)
+        df["dist_ema100"]  = (df["close"] - df["ema_100"]) / df["ema_100"]
+        df["dist_ema200"]  = (df["close"] - df["ema_200"]) / df["ema_200"]
+
+    # ADX — قوة الترند (مهم جداً)
+       
+        df["adx"]          = ta.trend.adx(df["high"], df["low"], df["close"], window=14)
+        df["adx_pos"]      = ta.trend.adx_pos(df["high"], df["low"], df["close"], window=14)
+        df["adx_neg"]      = ta.trend.adx_neg(df["high"], df["low"], df["close"], window=14)
+        df["adx_diff"]     = df["adx_pos"] - df["adx_neg"]   # +DI - -DI
+
 
         return df
     
@@ -600,8 +612,15 @@ class FeatureBuilder:
             window=20,
             window_dev=2
         )
+            # ATR Percentile — هل التقلب عالٍ أم منخفض تاريخياً؟
+        df["atr_pct_rank"] = df["atr_ratio"].rolling(100).rank(pct=True)
+
+    # Rolling Volatility — انحراف معياري للعوائد
+        df["volatility_24"] = df["return_1"].rolling(24).std()
+        df["volatility_48"] = df["return_1"].rolling(48).std()
 
         return df
+    
     def _volume_features(self, df: pd.DataFrame) -> pd.DataFrame:
         """
         ============================================================
@@ -663,6 +682,13 @@ class FeatureBuilder:
             df["obv"]
             .diff(5)
         )
+       # VWAP يومي — أهم مؤشر للمؤسسات
+        df["vwap"]          = ta.volume.volume_weighted_average_price(
+                              df["high"], df["low"], df["close"], df["volume"],
+                              window=14
+                          )
+        df["dist_vwap"]     = (df["close"] - df["vwap"]) / df["vwap"]
+        df["above_vwap"]    = (df["close"] > df["vwap"]).astype(int)
 
         return df
     
@@ -784,57 +810,38 @@ class FeatureBuilder:
         """
 
         return [
+    # Returns
+    "return_1", "return_4", "return_24",
 
-            # Price
-            "return_1",
-            "return_4",
-            "return_24",
+    # Trend
+    "ema_9", "ema_21", "ema_50", "ema_100", "ema_200",
+    "macd", "macd_signal", "macd_diff",
+    "dist_ema9", "dist_ema21", "dist_ema50",
+    "dist_ema100", "dist_ema200",
 
-            # Trend
-            "ema_9",
-            "ema_21",
-            "ema_50",
-            "macd",
-            "macd_signal",
-            "macd_diff",
-            "dist_ema9",
-            "dist_ema21",
-            "dist_ema50",
+    # ADX — neww
+    "adx", "adx_pos", "adx_neg", "adx_diff",
 
-            # Momentum
-            "rsi",
-            "rsi_slope",
-            "stoch_k",
-            "stoch_d",
-            "cci",
-            "roc",
-            "williams_r",
+    # Momentum
+    "rsi", "rsi_slope", "stoch_k", "stoch_d",
+    "cci", "roc", "williams_r",
 
-            # Volatility
-            "atr",
-            "atr_ratio",
-            "bb_width",
-            "bb_position",
+    # Volatility
+    "atr", "atr_ratio", "atr_pct_rank",
+    "bb_width", "bb_position",
+    "volatility_24", "volatility_48",
 
-            # Volume
-            "volume_ratio",
-            "volume_spike",
-            "obv",
-            "obv_slope",
+    # Volume + VWAP — new
+    "volume_ratio", "volume_spike",
+    "obv", "obv_slope",
+    "dist_vwap", "above_vwap",
 
-            # Market Regime
-            "trend_strength",
-            "is_ranging",
-            "bull_trend",
-            "ema_cross",
+    # Regime
+    "trend_strength", "is_ranging",
+    "bull_trend", "ema_cross",
 
-            # Sessions
-            "hour",
-            "day_of_week",
-            "month",
-            "session_asia",
-            "session_london",
-            "session_ny",
-            "overlap",
-        ]
+    # Sessions
+     "hour", "day_of_week", "month",
+    "session_asia", "session_london",
+    "session_ny", "overlap",  ]
     
