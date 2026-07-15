@@ -14,7 +14,7 @@ import random
 import time
 import warnings
 from datetime import datetime
-
+from sklearn.utils.class_weight import compute_sample_weight
 import numpy             as np
 import pandas            as pd
 import optuna
@@ -128,6 +128,7 @@ class Trainer:
         self.trained_at       = None
         self.training_time    = None
         self.inference_time   = None
+        self.sample_weights = None  
 
         _set_seeds(self.seed)
         self._validate()
@@ -186,6 +187,13 @@ class Trainer:
 
         target_dist = pd.Series(self.y_train).value_counts().sort_index()
         names       = self.target_builder.TARGET_NAMES
+      
+
+        self.sample_weights = compute_sample_weight(
+        class_weight="balanced",
+        y=self.y_train)
+
+        print("  Class weights : balanced ✅")
 
         print(f"  Total           : {n} samples")
         print(f"  Train           : {len(self.X_train)}")
@@ -194,6 +202,7 @@ class Trainer:
         print(f"  Features        : {len(self.features)}")
         print(f"  Target (train)  : ", end="")
         print(" | ".join(f"{names[i]}={c}" for i, c in target_dist.items()))
+
 
 
     # ── Partie 3 : _time_series_split() ──────────────────────
@@ -216,6 +225,7 @@ class Trainer:
 
             yield train_idx, test_idx
 
+ 
 
     # ── Partie 4 : _build_model() ────────────────────────────
 
@@ -293,9 +303,11 @@ class Trainer:
         self.model = self._build_model(self.best_params)
         self.model.fit(
             self.X_train, self.y_train,
+            sample_weight=self.sample_weights,
             eval_set=[(self.X_val, self.y_val)],   # ← X_val pour early stopping
             early_stopping_rounds=30,
             verbose=False,
+            
         )
         self.training_time = round(time.time() - t0, 2)
 

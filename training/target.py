@@ -26,7 +26,7 @@ class TargetBuilder:
 
     TARGET_NAMES = ["SELL", "HOLD", "BUY"]   # index 0 / 1 / 2
 
-    def __init__(self, horizon: int = 4, target_pct: float = 0.5):
+    def __init__(self, horizon: int = 8, target_pct: float =1):
         self.horizon    = horizon
         self.target_pct = target_pct
         self._validate()
@@ -151,8 +151,9 @@ class TargetBuilder:
         Target     : ±0.5%
         Classes    : 0=SELL  1=HOLD  2=BUY
         """
+     
         return {
-            "horizon_candles": self.horizon,
+            "horizon": self.horizon,
             "target_pct": self.target_pct,
             "classes"   : {
                 i: name for i, name in enumerate(self.TARGET_NAMES)
