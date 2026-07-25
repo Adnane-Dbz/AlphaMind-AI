@@ -352,7 +352,15 @@ import os
 trades_path = os.path.join(MODEL_DIR, "backtest_trades.csv")
 
 if os.path.exists(trades_path):
-    trades_df = pd.read_csv(trades_path)
+    try:
+
+
+        trades_df = pd.read_csv(trades_path)
+    except pd.errors.EmptyDataError:
+
+        print("⚠️ Aucun trade.")
+
+    trades_df = pd.DataFrame()
 
     fig = go.Figure()
     fig.add_trace(go.Scatter(
@@ -381,6 +389,7 @@ if os.path.exists(trades_path):
         print(trades_df.groupby("side")["pnl"].agg(["count","sum","mean"]).round(4))
 else:
     print("⚠️  backtest_trades.csv introuvable — lance trainer.backtest() d'abord")
+
 
 
 # ═══════════════════════════════════════════════════════════

@@ -7,6 +7,7 @@
 
 
 # ── Partie 1 : Imports + Classe + __init__ + validation ──────
+from imblearn.over_sampling import SMOTE
 
 import json
 import os
@@ -187,8 +188,11 @@ class Trainer:
 
         target_dist = pd.Series(self.y_train).value_counts().sort_index()
         names       = self.target_builder.TARGET_NAMES
-      
-
+   
+        
+        
+        dist = pd.Series(self.y_train).value_counts().sort_index()
+        print(f"  Après SMOTE     : SELL={dist[0]} | HOLD={dist[1]} | BUY={dist[2]}")
         self.sample_weights = compute_sample_weight(
         class_weight="balanced",
         y=self.y_train)
@@ -254,13 +258,14 @@ class Trainer:
         
         def objective(trial):
             params = {
+                "max_delta_step": trial.suggest_int( "max_delta_step", 0, 5),
                 "n_estimators"    : trial.suggest_int  ("n_estimators",     100, 600),
                 "max_depth"       : trial.suggest_int  ("max_depth",          3,   7),
                 "learning_rate"   : trial.suggest_float("learning_rate",   0.01, 0.2, log=True),
                 "gamma"           : trial.suggest_float("gamma",            0.0,  1.0),
                 "subsample"       : trial.suggest_float("subsample",        0.6,  1.0),
                 "colsample_bytree": trial.suggest_float("colsample_bytree", 0.6,  1.0),
-                "min_child_weight": trial.suggest_int  ("min_child_weight",   1,  10),
+                "min_child_weight": trial.suggest_int  ("min_child_weight",   5,  20),
             }
             scores = []
             for tr_idx, val_idx in self._time_series_split():
@@ -305,7 +310,7 @@ class Trainer:
             self.X_train, self.y_train,
             sample_weight=self.sample_weights,
             eval_set=[(self.X_val, self.y_val)],   # ← X_val pour early stopping
-            early_stopping_rounds=30,
+            early_stopping_rounds=100,
             verbose=False,
             
         )
@@ -489,10 +494,21 @@ class Trainer:
         qty = (capital * risk_per_trade) / (entry * sl_pct)
         Limite la perte à risk_per_trade% du capital par trade.
         """
+         
         if self.calibrated is None:
             raise RuntimeError("Lance train() avant backtest()")
-
+        
         proba   = self.calibrated.predict_proba(self.X_test)
+        print("\n========== DEBUG PROBA ==========")
+        print(f"SELL mean : {proba[:,0].mean():.4f}")
+        print(f"HOLD mean : {proba[:,1].mean():.4f}")
+        print(f"BUY  mean : {proba[:,2].mean():.4f}")
+
+        print(f"SELL max : {proba[:,0].max():.4f}")
+        print(f"HOLD max : {proba[:,1].max():.4f}")
+        print(f"BUY  max : {proba[:,2].max():.4f}")
+        print("=================================\n")
+       
         prices  = self.df_test["close"].values
         capital = initial_capital
         trades, equity, pos = [], [capital], None
